@@ -1,0 +1,93 @@
+VMAF	P5	SSIM 평가지표 사용법
+libaom이 svt-av1 보다 약간의 더 좋은 성능을 보인다는 gpt의견
+
+
+ffmpeg -ss 00:02:00 -i input.mp4 -t 00:03:00 -c copy output.mp4
+
+
+ffmpeg -ss 00:02:00 \
+-i input.mp4 \
+-t 00:03:00 \
+-c:v av1_nvenc \
+-preset p5 \
+-rc vbr \
+-cq 28 \
+-b:v 0 \
+-c:a libopus \
+-b:a 128k \
+-hwaccel none \ (하드웨어 디코딩 오류발생시 cpu로 디코딩하게만듬)
+-y output.webm
+
+ffmpeg -i input.mp4 -c:v libsvtav1 -preset 3 -crf 28 -c:a libopus -b:a 34k -ss 00:02:00 -t 00:03:00 -y output.mp4
+
+ffmpeg -i input.mp4 -c:v av1_nvenc -preset p7 -rc vbr -multipass fullres -rc-lookahead 32 -b:v 10k -maxrate 20k -cq 60 -c:a libopus -b:a 34k -tune hq -spatial-aq 1 -temporal-aq 1 -vf "format=nv12,hwupload_cuda,scale_cuda=640:360" output.mp4
+
+ 
+https://github.com/Sky-NiniKo/anime-sama_api/pull/29
+"[JLPT N1 단어] 일본어능력시험 N1 단어 2685 23편 (1101번~1150번) ｜ NEW 예문 자동학습 [FKioOk-T830].webm"
+
+"[JLPT N1 단어] 일본어능력시험 N1 단어 2685 54편 (2651번~2700번) ｜ NEW 예문 자동학습 [TOGmEC6MiTM].webm"
+
+ffmpeg -i "[JLPT N1 단어] 일본어능력시험 N1 단어 2685 54편 (2651번~2700번) ｜ NEW 예문 자동학습 [TOGmEC6MiTM].webm" -c:v libsvtav1 -c:a libopus -b:a 34k -ss 00:20:35 -to 00:20:44 -y 2681.mp4
+
+
+
+ffmpeg -i input.mp4 -c:v av1_nvenc -preset p7 -tune uhq -rc vbr -multipass fullres -b:v 150k -maxrate 600k -bufsize 4000k -cq 0 -rc-lookahead 32 -lookahead_level 3 -bf 7 -b_ref_mode middle -g 300 -spatial-aq 1 -aq-strength 8 -temporal-aq 0 -tf_level 4 -pix_fmt p010le -c:a libopus -b:a 34k output.mp4
+
+av1_nvenc_p7_vbr_2pass_lahead32_b150_mb300_cq10_opus_34k_turn-hq_s-aq1_t-aq1_vf-nv12
+
+
+
+ffmpeg -i video.mp4 -vn -c:a copy audio.m4a
+
+
+
+aom-2pass 
+2-1
+ffmpeg -i input.mp4 -map 0:v:0 -c:v libaom-av1 -usage good -cpu-used 0 -b:v 150k -pix_fmt yuv420p10le -g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 1 -passlogfile:v:0 aom_stats -an -f null /dev/null
+    
+2-2  
+    ffmpeg -i input.mp4 -map 0:v:0 -map '0:a:0?' -c:v libaom-av1 -usage good -cpu-used 3 -b:v 150k -pix_fmt yuv420p10le -g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 2 -passlogfile:v:0 aom_stats -aom-params "enable-qm=1:enable-chroma-deltaq=1:enable-tpl-model=1"  -c:a libopus -b:a 34k output_aom.mp4
+    
+libaom-av1_cpu3_b150k_yuv10b_g300_row-mt-1_tile1x1_lag_i_f35_tune-ssim_2pass_qm1_ch-delta1_tpl1_opus34k.mp4
+    
+    
+16:05 시작  550프레임 25분간 (cpu0)
+16:32 시작  55분? 끝 (cpu3)
+12:28 시작 cpu2  약 두시간반?
+
+    libaom 전용 파라미터도 추가하기
+    -aom-params "enable-qm=1:enable-chroma-deltaq=1:enable-tpl-model=1"
+    
+    
+    
+Svt-av1 2pass
+ffmpeg -y -i input.mp4 -map 0:v:0 -c:v libsvtav1 -preset 0 -b:v 150k -pix_fmt yuv420p10le -g 300 -svtav1-params "rc=1:tune=0:lookahead=120:recode-loop=3:hbd-mds=1:hierarchical-levels=5:enable-qm=1:qp-scale-compress-strength=1:enable-dlf=2" -pass:v:0 1 -passlogfile:v:0 svt_stats -an -f null /dev/null
+    
+    
+ffmpeg -i input.mp4 -map 0:v:0 -map '0:a:0?' -c:v libsvtav1 -preset 0 -b:v 150k -pix_fmt yuv420p10le -g 300 -svtav1-params "rc=1:tune=0:lookahead=120:recode-loop3:hbd-mds=1:hierarchical-levels=5:enable-qm=1:qp-scale-compress-strength=1:enable-dlf=2" -pass:v:0 2 -passlogfile:v:0 svt_stats -c:a libopus -b:a 34k -benchmark output_svt_p2.mp4
+    
+    
+    
+libsvtav1_p0_b150k_yuv10b_g300_rc1_tune0_recl3_la120_hbd1_hl5_qm1_qp1_dlf2_2pass_opus34k.mp4
+    
+    14:29 시작 p2          14:40 이전 종료  (약 9분? 내)
+    14:25 시작 p2+옵션대거추가 (:lookahead=120:recode-loop=3:hbd-mds=1:hierarchical-levels=5:enable-qm=1:qm-min=8:qm-max=15:qp-scale-compress-strength=1)  (약 12분 내)
+    
+    15:41 시작 p2+옵션수정및 추가(enable-qm=1:qp-scale-compress-strength=1:enable-dlf=2)  (약8분 종료)
+    
+    15:56 시작 p1으로 수정 16:12종료 (약16분)
+    17:06 시작 p0으로 수정 
+    
+    
+    
+ 여러 평가지표 사용해서 영상비교
+ ffmpeg -i output.mp4 -i input.mp4 \
+    -filter_complex \
+    "[0:v]settb=AVTB,setpts=PTS-STARTPTS,format=yuv420p10le,split=2[d1][d2]; \
+     [1:v]settb=AVTB,setpts=PTS-STARTPTS,format=yuv420p10le,split=2[r1][r2]; \
+     [d1][r1]libvmaf=model=version=vmaf_v0.6.1:feature='name=psnr|name=float_ssim|name=float_ms_ssim':log_fmt=json:log_path=metrics.json:n_threads=8[v1]; \
+     [d2][r2]xpsnr=stats_file=xpsnr.log[v2]" \
+    -map "[v1]" \
+    -map "[v2]" \
+    -an -f null -

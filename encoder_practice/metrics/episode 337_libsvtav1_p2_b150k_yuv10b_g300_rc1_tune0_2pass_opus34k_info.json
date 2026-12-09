@@ -1,0 +1,12 @@
+{
+    "streams": [
+        {
+            "codec_name": "av1",
+            "width": 640,
+            "height": 360,
+            "pix_fmt": "yuv420p10le",
+            "avg_frame_rate": "24000/1001",
+            "bit_rate": "150177"
+        }
+    ]
+}
