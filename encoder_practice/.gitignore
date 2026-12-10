@@ -1,4 +1,9 @@
 *.mp4
 *.mkv
 *.webm
+*.m4a
+*.mp3
+
 .vscode
+
+metrics/*.json

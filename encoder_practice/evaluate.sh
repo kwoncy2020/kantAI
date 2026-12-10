@@ -27,7 +27,7 @@
 
 set -e
 
-REF="ONE PIECE - Episode 337.mp4"
+REF="e 337.mp4"
 
 FILES=(
     # "episode 337_av1_nvenc_p7_vbr_2pass_lahead32_b150_mb300_cq60_opus_34k_turn-hq_s-aq1_t-aq1_vf-nv12.mp4"
@@ -36,9 +36,10 @@ FILES=(
     # "episode 337_libaom-av1_cpu3_b150k_yuv10b_g300_row-mt-1_tile1x1_lag_i_f35_tune-ssim_2pass_qm1_ch-delta1_tpl1.mp4"
     # "episode 337_libaom-av1_cpu2_b150k_yuv10b_g300_row-mt-1_tile1x1_lag_i_f35_tune-ssim_2pass_qm1_ch-delta1_tpl1.mp4"
     # "episode 337_libsvtav1_p2_b150k_yuv10b_g300_rc1_tune0_2pass_opus34k.mp4"
-    "episode 337_libsvtav1_p2_b150k_yuv10b_g300_rc1_tune0_recl3_la120_hbd1_hl5_qm8-15_qp1_2pass_opus34k.mp4"
-    "episode 337_libsvtav1_p2_b150k_yuv10b_g300_rc1_tune0_recl3_la120_hbd1_hl5_qm1_qp1_dlf2_2pass_opus34k.mp4"
-    "episode 337_libsvtav1_p1_b150k_yuv10b_g300_rc1_tune0_recl3_la120_hbd1_hl5_qm1_qp1_dlf2_2pass_opus34k.mp4"
+    # "episode 337_libsvtav1_p2_b150k_yuv10b_g300_rc1_tune0_recl3_la120_hbd1_hl5_qm8-15_qp1_2pass_opus34k.mp4"
+    # "episode 337_libsvtav1_p2_b150k_yuv10b_g300_rc1_tune0_recl3_la120_hbd1_hl5_qm1_qp1_dlf2_2pass_opus34k.mp4"
+    # "episode 337_libsvtav1_p1_b150k_yuv10b_g300_rc1_tune0_recl3_la120_hbd1_hl5_qm1_qp1_dlf2_2pass_opus34k.mp4"
+    # "episode 337_libsvtav1_p0_b150k_yuv10b_g300_rc1_tune0_recl3_la120_hbd1_hl5_qm1_qp1_dlf2_2pass_opus34k.mp4"
 )
 
 

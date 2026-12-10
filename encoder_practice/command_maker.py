@@ -48,7 +48,7 @@ def make_orig_audio_extract_command(input_name):
 def make_opus_audio_extract_command(input_name):
     e_nums = re.findall(r'[0-9]{1,4}', input_name)
 
-    return f"ffmpeg -i '{input_name}' -vn -c:a copy episode_{e_nums[0]}_opus_audio.opus"
+    return f"ffmpeg -i '{input_name}' -vn -c:a libopus -b:a 34k episode_{e_nums[0]}_opus_audio.opus"
     
 
 if __name__ == "__main__":
@@ -59,12 +59,9 @@ if __name__ == "__main__":
                     
                     "preset" : "3",
 
-                    "crf" : 28,
-
                     "a_codec" : "libopus",
-                    "a_bitrate" : "48k",
+                    "a_bitrate" : "34k",
                     }
-
 
     nvenc_dict = {
                     "v_codec": "av1_nvenc",
@@ -75,7 +72,7 @@ if __name__ == "__main__":
                     "v_maxrate" : "300k",
                     "a_bitrate" : "34k",
                     
-                    "b_add_additaion_options" : True,
+                    "is_add_additaion_options" : True,
                     "additional options" : [
                             "-rc vbr",
                             "-cq 10",       # 0~60 낮을수록 화질좋음     
@@ -91,6 +88,10 @@ if __name__ == "__main__":
 
 
                 }
+
+
+
+
 
     input_name = "episode 337_av1_nvenc_p7_vbr_2pass_lahead32_b150_mb300_cq60_opus_34k_turn-hq_s-aq1_t-aq1_vf-nv12.mp4"
 

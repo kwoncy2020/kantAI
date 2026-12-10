@@ -47,19 +47,21 @@ aom-2pass
 ffmpeg -i input.mp4 -map 0:v:0 -c:v libaom-av1 -usage good -cpu-used 0 -b:v 150k -pix_fmt yuv420p10le -g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 1 -passlogfile:v:0 aom_stats -an -f null /dev/null
     
 2-2  
-    ffmpeg -i input.mp4 -map 0:v:0 -map '0:a:0?' -c:v libaom-av1 -usage good -cpu-used 3 -b:v 150k -pix_fmt yuv420p10le -g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 2 -passlogfile:v:0 aom_stats -aom-params "enable-qm=1:enable-chroma-deltaq=1:enable-tpl-model=1"  -c:a libopus -b:a 34k output_aom.mp4
+    ffmpeg -i input.mp4 -map 0:v:0 -map '0:a:0?' -c:v libaom-av1 -usage good -cpu-used 2 -b:v 150k -pix_fmt yuv420p10le -g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 2 -passlogfile:v:0 aom_stats -aom-params "enable-qm=1:enable-chroma-deltaq=1:enable-tpl-model=1"  -c:a libopus -b:a 34k output_aom.mkv
     
-libaom-av1_cpu3_b150k_yuv10b_g300_row-mt-1_tile1x1_lag_i_f35_tune-ssim_2pass_qm1_ch-delta1_tpl1_opus34k.mp4
+libaom-av1_cpu2_b150k_yuv10b_g300_row-mt-1_tile1x1_lag_i_f35_tune-ssim_2pass_qm1_ch-delta1_tpl1_opus34k.mkv
     
     
 16:05 시작  550프레임 25분간 (cpu0)
 16:32 시작  55분? 끝 (cpu3)
 12:28 시작 cpu2  약 두시간반?
+1420시작 cpu2x2 1636끝
+
 
     libaom 전용 파라미터도 추가하기
     -aom-params "enable-qm=1:enable-chroma-deltaq=1:enable-tpl-model=1"
     
-    
+ 
     
 Svt-av1 2pass
 ffmpeg -y -i input.mp4 -map 0:v:0 -c:v libsvtav1 -preset 0 -b:v 150k -pix_fmt yuv420p10le -g 300 -svtav1-params "rc=1:tune=0:lookahead=120:recode-loop=3:hbd-mds=1:hierarchical-levels=5:enable-qm=1:qp-scale-compress-strength=1:enable-dlf=2" -pass:v:0 1 -passlogfile:v:0 svt_stats -an -f null /dev/null
@@ -77,10 +79,11 @@ libsvtav1_p0_b150k_yuv10b_g300_rc1_tune0_recl3_la120_hbd1_hl5_qm1_qp1_dlf2_2pass
     15:41 시작 p2+옵션수정및 추가(enable-qm=1:qp-scale-compress-strength=1:enable-dlf=2)  (약8분 종료)
     
     15:56 시작 p1으로 수정 16:12종료 (약16분)
-    17:06 시작 p0으로 수정 
+    08:49 시작 p0으로 수정 09:40이전종료
     
-    
-    
+   
+ 13:50  cohere2 시작
+       
  여러 평가지표 사용해서 영상비교
  ffmpeg -i output.mp4 -i input.mp4 \
     -filter_complex \
