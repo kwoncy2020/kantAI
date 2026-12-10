@@ -1,0 +1,48 @@
+episode 337_av1_nvenc_p7_vbr_2pass_lahead32_b150_mb300_cq10_opus_34k_turn-hq_s-aq1_t-aq1_vf-nv12
+     kbps      VMAF       NEG        P5   MS-SSIM invalid_f_count       SSIM     PSNR-Y 
+   299.69    73.496    71.570     2.144   0.95948              24    0.94818     40.109 
+
+
+episode 337_av1_nvenc_p7_vbr_2pass_lahead32_b150_mb300_cq60_opus_34k_turn-hq_s-aq1_t-aq1_vf-nv12
+     kbps      VMAF       NEG        P5   MS-SSIM invalid_f_count       SSIM     PSNR-Y 
+    47.12    29.312    27.555     0.000   0.92846              24    0.87562     30.814 
+
+
+episode 337_av1_nvenc_p7_vbr_2pass_lahead32_b150_mb300_opus_34k_turn-hq_s-aq1_t-aq1_vf-nv12
+     kbps      VMAF       NEG        P5   MS-SSIM invalid_f_count       SSIM     PSNR-Y 
+   165.55    66.736    64.609     1.341   0.95686              24    0.93955     37.556 
+
+
+episode 337_libaom-av1_cpu2_b150k_yuv10b_g300_row-mt-1_tile1x1_lag_i_f35_tune-ssim_2pass_qm1_ch-delta1_tpl1
+     kbps      VMAF       NEG        P5   MS-SSIM invalid_f_count       SSIM     PSNR-Y 
+   150.96    73.914    71.731     2.653   0.96024              24    0.95093     39.464 
+
+
+episode 337_libaom-av1_cpu3_b150k_yuv10b_g300_row-mt-1_tile1x1_lag_i_f35_tune-ssim_2pass_qm1_ch-delta1_tpl1
+     kbps      VMAF       NEG        P5   MS-SSIM invalid_f_count       SSIM     PSNR-Y 
+   150.76    73.393    71.168     2.441   0.96009              24    0.95040     39.253 
+
+
+episode 337_libsvtav1_p0_b150k_yuv10b_g300_rc1_tune0_recl3_la120_hbd1_hl5_qm1_qp1_dlf2_2pass_opus34k
+     kbps      VMAF       NEG        P5   MS-SSIM invalid_f_count       SSIM     PSNR-Y 
+   148.11    73.754    71.660     2.511   0.95997              25    0.95045     39.262 
+
+
+episode 337_libsvtav1_p1_b150k_yuv10b_g300_rc1_tune0_recl3_la120_hbd1_hl5_qm1_qp1_dlf2_2pass_opus34k
+     kbps      VMAF       NEG        P5   MS-SSIM invalid_f_count       SSIM     PSNR-Y 
+   149.05    73.477    71.366     2.374   0.95980              24    0.95000     39.150 
+
+
+episode 337_libsvtav1_p2_b150k_yuv10b_g300_rc1_tune0_2pass_opus34k
+     kbps      VMAF       NEG        P5   MS-SSIM invalid_f_count       SSIM     PSNR-Y 
+   150.18    72.930    70.750     2.341   0.95942              24    0.94872     38.883 
+
+
+episode 337_libsvtav1_p2_b150k_yuv10b_g300_rc1_tune0_recl3_la120_hbd1_hl5_qm1_qp1_dlf2_2pass_opus34k
+     kbps      VMAF       NEG        P5   MS-SSIM invalid_f_count       SSIM     PSNR-Y 
+   149.89    73.098    70.954     2.392   0.95961              24    0.94932     38.980 
+
+
+episode 337_libsvtav1_p2_b150k_yuv10b_g300_rc1_tune0_recl3_la120_hbd1_hl5_qm8-15_qp1_2pass_opus34k
+     kbps      VMAF       NEG        P5   MS-SSIM invalid_f_count       SSIM     PSNR-Y 
+   149.95    73.101    70.954     2.391   0.95960              24    0.94930     38.978 
