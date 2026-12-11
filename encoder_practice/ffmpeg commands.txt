@@ -44,7 +44,7 @@ ffmpeg -i video.mp4 -vn -c:a copy audio.m4a
 
 aom-2pass 
 2-1
-ffmpeg -i input.mp4 -map 0:v:0 -c:v libaom-av1 -usage good -cpu-used 0 -b:v 150k -pix_fmt yuv420p10le -g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 1 -passlogfile:v:0 aom_stats -an -f null /dev/null
+ffmpeg -y -i input.mp4 -map 0:v:0 -c:v libaom-av1 -usage good -cpu-used 0 -b:v 150k -pix_fmt yuv420p10le -g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 1 -passlogfile:v:0 aom_stats -an -f null /dev/null
     
 2-2  
     ffmpeg -i input.mp4 -map 0:v:0 -map '0:a:0?' -c:v libaom-av1 -usage good -cpu-used 2 -b:v 150k -pix_fmt yuv420p10le -g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 2 -passlogfile:v:0 aom_stats -aom-params "enable-qm=1:enable-chroma-deltaq=1:enable-tpl-model=1"  -c:a libopus -b:a 34k output_aom.mkv
@@ -67,11 +67,11 @@ Svt-av1 2pass
 ffmpeg -y -i input.mp4 -map 0:v:0 -c:v libsvtav1 -preset 0 -b:v 150k -pix_fmt yuv420p10le -g 300 -svtav1-params "rc=1:tune=0:lookahead=120:recode-loop=3:hbd-mds=1:hierarchical-levels=5:enable-qm=1:qp-scale-compress-strength=1:enable-dlf=2" -pass:v:0 1 -passlogfile:v:0 svt_stats -an -f null /dev/null
     
     
-ffmpeg -i input.mp4 -map 0:v:0 -map '0:a:0?' -c:v libsvtav1 -preset 0 -b:v 150k -pix_fmt yuv420p10le -g 300 -svtav1-params "rc=1:tune=0:lookahead=120:recode-loop3:hbd-mds=1:hierarchical-levels=5:enable-qm=1:qp-scale-compress-strength=1:enable-dlf=2" -pass:v:0 2 -passlogfile:v:0 svt_stats -c:a libopus -b:a 34k -benchmark output_svt_p2.mp4
+ffmpeg -i input.mp4 -map 0:v:0 -map '0:a:0?' -c:v libsvtav1 -preset 0 -b:v 150k -pix_fmt yuv420p10le -g 300 -svtav1-params "rc=1:tune=0:lookahead=120:recode-loop3:hbd-mds=1:hierarchical-levels=5:enable-qm=1:qp-scale-compress-strength=1:enable-dlf=2" -pass:v:0 2 -passlogfile:v:0 svt_stats -c:a libopus -b:a 34k -benchmark output_svt_p2.mkv
     
     
     
-libsvtav1_p0_b150k_yuv10b_g300_rc1_tune0_recl3_la120_hbd1_hl5_qm1_qp1_dlf2_2pass_opus34k.mp4
+libsvtav1_p0_b150k_yuv10b_g300_rc1_tune0_recl3_la120_hbd1_hl5_qm1_qp1_dlf2_2pass_opus34k.mkv
     
     14:29 시작 p2          14:40 이전 종료  (약 9분? 내)
     14:25 시작 p2+옵션대거추가 (:lookahead=120:recode-loop=3:hbd-mds=1:hierarchical-levels=5:enable-qm=1:qm-min=8:qm-max=15:qp-scale-compress-strength=1)  (약 12분 내)

@@ -9,6 +9,138 @@ from html import escape
 
 import json, subprocess, re
 from pathlib import Path
+import numpy as np
+
+
+def evaluate_timestamps(words, audio_duration=None):
+
+    durations = []
+    gaps = []
+    boundaries = []
+
+    invalid_count = 0
+    overlap_count = 0
+    reverse_count = 0
+    out_of_range_count = 0
+
+    previous_start = None
+    previous_end = None
+
+    for i, word in enumerate(words):
+
+        text = word["text"]
+        start, end = word["timestamp"]
+
+        # 유효하지 않은 타임스탬프 검사
+        if (
+            start is None
+            or end is None
+            or not np.isfinite(start)
+            or not np.isfinite(end)
+            or start < 0
+            or end <= start
+        ):
+            invalid_count += 1
+            print(f"Invalid timestamp [{i}]: {word}")
+            continue
+
+        durations.append(end - start)
+        boundaries.extend([start, end])
+
+        # 오디오 범위 초과 검사
+        if audio_duration is not None:
+            if end > audio_duration + 0.05:
+                out_of_range_count += 1
+
+        if previous_end is not None:
+
+            gap = start - previous_end
+
+            if gap < -0.001:
+                overlap_count += 1
+            else:
+                gaps.append(max(0, gap))
+
+        # 시간 역순 검사
+        if previous_start is not None:
+            if start < previous_start - 0.001:
+                reverse_count += 1
+
+        previous_start = start
+        previous_end = end
+
+    durations = np.asarray(durations)
+    gaps = np.asarray(gaps)
+    boundaries = np.asarray(boundaries)
+
+    if not len(durations):
+        print("No valid timestamps.")
+        return
+
+    # 80ms 배수인 타임스탬프 비율
+    grid_80ms = np.mean(
+        np.isclose(
+            boundaries / 0.08,
+            np.round(boundaries / 0.08),
+            atol=0.001,
+            rtol=0,
+        )
+    ) * 100
+
+    print("\n========== TIMESTAMP REPORT ==========")
+
+    print(f"Total tokens        : {len(words)}")
+    print(f"Valid tokens        : {len(durations)}")
+    print(f"Invalid timestamps  : {invalid_count}")
+    print(f"Overlaps            : {overlap_count}")
+    print(f"Reverse timestamps  : {reverse_count}")
+    print(f"Out of range        : {out_of_range_count}")
+
+    print(
+        f"First timestamp     : "
+        f"{boundaries.min():.3f}s"
+    )
+    print(
+        f"Last timestamp      : "
+        f"{boundaries.max():.3f}s"
+    )
+
+    if audio_duration is not None:
+        print(
+            f"Audio duration      : "
+            f"{audio_duration:.3f}s"
+        )
+        print(
+            f"Trailing gap        : "
+            f"{audio_duration - boundaries.max():.3f}s"
+        )
+
+    print("\n----------- Token duration -----------")
+
+    print(f"Mean                : {durations.mean():.3f}s")
+    print(f"Median              : {np.median(durations):.3f}s")
+    print(f"Minimum             : {durations.min():.3f}s")
+    print(f"Maximum             : {durations.max():.3f}s")
+    print(f"P5                  : {np.percentile(durations, 5):.3f}s")
+    print(f"P95                 : {np.percentile(durations, 95):.3f}s")
+
+    print(f"Below 50ms          : {np.sum(durations < 0.05)}")
+    print(f"Above 3s            : {np.sum(durations > 3.0)}")
+
+    print("\n------------ Silence gaps ------------")
+
+    print(f"Gaps above 3s       : {np.sum(gaps > 3.0)}")
+    print(f"Gaps above 10s      : {np.sum(gaps > 10.0)}")
+
+    if len(gaps):
+        print(f"Maximum gap         : {gaps.max():.3f}s")
+
+    print("\n------------ Time resolution ---------")
+
+    print(f"80ms grid ratio     : {grid_80ms:.2f}%")
+
+    print("======================================")
+
 
 def words_to_srt(
     words,
@@ -425,7 +557,9 @@ def get_cohere2_words(args:dict={}):
     audio_path = Path(AUDIO_PATH)
     words = transcribe_audio(AUDIO_PATH, processor, model, LANGUAGE, 1)
     # 모델 결과 json 저장
-    with open(f"{audio_path.parent / audio_path.stem}_words_timestamps.json", "w", encoding="utf-8") as f:
+    timestamps_json_path = f"{audio_path.parent / audio_path.stem}_words_timestamps.json"
+    args["timestamps_json_path"] = timestamps_json_path
+    with open(timestamps_json_path, "w", encoding="utf-8") as f:
         json.dump(
             words,
             f,
@@ -463,7 +597,7 @@ def init_args(args:dict):
     video_full_name = video_path.stem
     args["video_path_full_stem"] = str(video_path.stem)
     args["video_path_parent"] = str(video_path.parent)
-    match = re.search(r'([A-Za-z]+ \d{3,4})', video_full_name)
+    match = re.search(r'([A-Za-z]+_\d{3,4})', video_full_name)
 
     if match:
         video_short_stem = match.group(1)
@@ -482,13 +616,15 @@ if __name__ == '__main__':
     args = {
         "language" : "ja",  # "en", "ja", "fr", "ko", None
         # "video_path" : "e 337.mp4",
-        "video_path" : "/home/w-304/Downloads/make_subtitles/e 339.mp4",
+        "video_path" : "/home/w-304/Downloads/make_subtitles/e_343.mp4",
 
         # below will be filled with init_args() and add_audio_path_from_video_to_args()
         "video_path_parent" : "",
         "video_path_full_stem" : "",
         "video_path_short_stem" : "",
         "audio_path" : "",
+
+        "timestamps_json_path" : "",
 
     }
     init_args(args)  # add important keys to erase duplicate rebundant values.
@@ -498,6 +634,20 @@ if __name__ == '__main__':
 
     words = get_cohere2_words(args)
     words_to_srt(words,args=args)
+
+
+    audio_path = args["audio_path"]
+    json_path = Path(args["timestamps_json_path"])
+    # json_path = Path("/home/w-304/Downloads/make_subtitles/e_340_words_timestamps.json")
+    with json_path.open("r", encoding="utf-8") as f:
+        words = json.load(f)
+
+    evaluate_timestamps(words)
+
+
+
+
+
 
 
 # import torch

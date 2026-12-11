@@ -1,4 +1,4 @@
-import re, shutil
+import re, shutil, os
 from pathlib import Path
 
 directory = Path(".")
@@ -26,7 +26,13 @@ for path in directory.iterdir():
     if match:
         # new_stem = re.sub(r".*Episode (\d+)(.*)", r"e \1\2", path.stem)
         if path.suffix == ".mp4":
-            new_stem = f"e {match.group(1)}{match.group(2)}"
+            new_stem = f"e_{match.group(1)}{match.group(2)}"
             new_path = path.with_stem(new_stem)
             path.rename(new_path)
             print(f"{path.stem} -> {new_stem}")
+
+
+
+if __name__ == "__main__" :
+    wd = "/home/w-304/Downloads/make_subtitles"
+    os.chdir(wd)
