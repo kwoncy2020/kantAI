@@ -1,5 +1,18 @@
 import re, pathlib, os, subprocess, glob
 
+def make_aom_command_other_input(other_input_name:str) ->list:
+    input = other_input_name
+    bitrate = "300k"
+    preset = 4 
+
+    output_name = f"{input}_libaom-av1_cpu{str(preset)}_b{bitrate}_yuv10b_g300_row-mt-1_tile1x1_lag_i_f35_tune-ssim_2pass_qm1_ch-delta1_tpl1_opus34k"
+    
+    cmd1 = f"ffmpeg -i {input} -map 0:v:0 -c:v libaom-av1 -usage good -cpu-used {str(max(preset-2,0))} -b:v {bitrate} -pix_fmt yuv420p10le -g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 1 -passlogfile:v:0 {input}_aom_stats -an -f null /dev/null"
+    cmd2 = f"ffmpeg -i {input} -map 0:v:0 -map '0:a:0?' -c:v libaom-av1 -usage good -cpu-used {str(preset)} -b:v {bitrate} -pix_fmt yuv420p10le -g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 2 -passlogfile:v:0 {input}_aom_stats -aom-params 'enable-qm=1:enable-chroma-deltaq=1:enable-tpl-model=1'  -c:a libopus -b:a 34k {output_name}.mkv"
+    
+    return [cmd1,cmd2]
+
+
 def get_episode_from_input(input_name:str) -> str:
     # match = re.findall(r'e_(\d{3,4}).mp4$', input_name)
     # match = re.match(r'e_(\d{3,4}).mp4$', input_name)
@@ -16,8 +29,8 @@ def make_aom_command(input_name:str) -> list:
 
     output_name = f"{prefix}_libaom-av1_cpu2_b150k_yuv10b_g300_row-mt-1_tile1x1_lag_i_f35_tune-ssim_2pass_qm1_ch-delta1_tpl1_opus34k"
 
-    pass1 = f"ffmpeg -y -i {input_name} -map 0:v:0 -c:v libaom-av1 -usage good -cpu-used 0 -b:v 150k -pix_fmt yuv420p10le -g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 1 -passlogfile:v:0 aom_stats -an -f null /dev/null"
-    pass2 = f"ffmpeg -i {input_name} -map 0:v:0 -map '0:a:0?' -c:v libaom-av1 -usage good -cpu-used 2 -b:v 150k -pix_fmt yuv420p10le -g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 2 -passlogfile:v:0 aom_stats -aom-params 'enable-qm=1:enable-chroma-deltaq=1:enable-tpl-model=1'  -c:a libopus -b:a 34k '{output_name}.mkv'"
+    pass1 = f"ffmpeg -y -i {input_name} -map 0:v:0 -c:v libaom-av1 -usage good -cpu-used 0 -b:v 150k -pix_fmt yuv420p10le -g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 1 -passlogfile:v:0 {prefix}_aom_stats -an -f null /dev/null"
+    pass2 = f"ffmpeg -i {input_name} -map 0:v:0 -map '0:a:0?' -c:v libaom-av1 -usage good -cpu-used 2 -b:v 150k -pix_fmt yuv420p10le -g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 2 -passlogfile:v:0 {prefix}_aom_stats -aom-params 'enable-qm=1:enable-chroma-deltaq=1:enable-tpl-model=1'  -c:a libopus -b:a 34k '{output_name}.mkv'"
     
     return [pass1, pass2]
 
@@ -54,18 +67,23 @@ def make_opus_audio_extract_command(input_name) -> list:
     return [f"ffmpeg -i '{input_name}' -vn -c:a libopus -b:a 34k e_{e_nums[0]}_opus_audio.opus"]
 
 
-def run_encode(workinig_dir:str, e_number:int ):
+def run_encode(workinig_dir:str, e_number:int = 0, use_other_input = None):
     os.chdir(workinig_dir)
-    print("Python CWD:", os.getcwd())
+    print("Python os CWD:", os.getcwd())
 
-    commands = make_aom_command(f"e_{e_number}.mp4")
+    if use_other_input:
+        commands = make_aom_command_other_input(use_other_input)
+    else:
+        commands = make_aom_command(f"e_{e_number}.mp4")
+
+
     for i,com in enumerate(commands):
+        print(f"command : {com}")
         # result = subprocess.run(com.split(" "), shell=True, capture_output=True, text=True)
         cmd_list = com.split(" ")
         # shell 커맨드 안에 작은 따옴표로 감싸져 있는 경우가 있음.
         cmd_list = [re.sub(r"""^(['"])(.*)\1$""", r"\2", x) for x in cmd_list if x.strip()]
-        if i == 0:
-            continue
+
         # process = subprocess.Popen(['bash', "-c", "pwd"], stdin=None, stdout=None, stderr=None)
         process = subprocess.Popen(cmd_list, stdin=None, stdout=None, stderr=None)
 
@@ -192,7 +210,8 @@ if __name__ == "__main__":
 
 
     # input_name = "e 337.mp4"
-    run_encode("/home/w-304/Downloads/make_subtitles","343")  # only require number
+    run_encode("/home/w-304/Downloads/smartden/1주차",use_other_input="03_기초용어이론02.mp4")
+    # run_encode("/home/w-304/Downloads/make_subtitles","344")  # only require number
     # integrate_mkv_srt("/home/w-304/Downloads/make_subtitles","e_340.mkv")
 
 

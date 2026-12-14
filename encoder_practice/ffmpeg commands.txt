@@ -40,6 +40,9 @@ av1_nvenc_p7_vbr_2pass_lahead32_b150_mb300_cq10_opus_34k_turn-hq_s-aq1_t-aq1_vf-
 
 ffmpeg -i video.mp4 -vn -c:a copy audio.m4a
 
+aom-1pass 임시 
+ffmpeg -i input.mp4 -map 0:v:0 -map '0:a:0?' -c:v libaom-av1 -usage good -cpu-used 3 -b:v 500k -pix_fmt yuv420p10le -g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -aom-params "enable-qm=1:enable-chroma-deltaq=1:enable-tpl-model=1"  -c:a libopus -b:a 34k output_aom.mkv
+
 
 
 aom-2pass 

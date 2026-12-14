@@ -616,7 +616,7 @@ if __name__ == '__main__':
     args = {
         "language" : "ja",  # "en", "ja", "fr", "ko", None
         # "video_path" : "e 337.mp4",
-        "video_path" : "/home/w-304/Downloads/make_subtitles/e_343.mp4",
+        "video_path" : "/home/w-304/Downloads/make_subtitles/e_345.mp4",
 
         # below will be filled with init_args() and add_audio_path_from_video_to_args()
         "video_path_parent" : "",
