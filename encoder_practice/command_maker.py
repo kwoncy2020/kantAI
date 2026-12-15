@@ -1,16 +1,92 @@
-import re, pathlib, os, subprocess, glob
+import re, pathlib, os, subprocess, glob, json
+from fractions import Fraction
 
-def make_aom_command_other_input(other_input_name:str) ->list:
-    input = other_input_name
-    bitrate = "300k"
-    preset = 4 
+def get_video_info(input) -> dict:
+    input_file = input
+    # output_file = "output.mp4"
 
-    output_name = f"{input}_libaom-av1_cpu{str(preset)}_b{bitrate}_yuv10b_g300_row-mt-1_tile1x1_lag_i_f35_tune-ssim_2pass_qm1_ch-delta1_tpl1_opus34k"
+    # 1. 영상 정보 확인
+    probe_cmd = [
+        "ffprobe",
+        "-v", "error",
+        "-select_streams", "v:0",
+        "-show_entries",
+        "stream=width,height,avg_frame_rate",
+        "-of", "json",
+        input_file
+    ]
+
+    result = subprocess.run(
+        probe_cmd,
+        capture_output=True,
+        text=True,
+        check=True
+    )
+
+    video_info = json.loads(result.stdout)["streams"][0]
+
+    width = video_info["width"]
+    height = video_info["height"]
+    fps = video_info["avg_frame_rate"]
+
+    print(f"Input Resolution: {width}x{height}")
+    print(f"Input FPS: {fps}")
     
-    cmd1 = f"ffmpeg -i {input} -map 0:v:0 -c:v libaom-av1 -usage good -cpu-used {str(max(preset-2,0))} -b:v {bitrate} -pix_fmt yuv420p10le -g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 1 -passlogfile:v:0 {input}_aom_stats -an -f null /dev/null"
-    cmd2 = f"ffmpeg -i {input} -map 0:v:0 -map '0:a:0?' -c:v libaom-av1 -usage good -cpu-used {str(preset)} -b:v {bitrate} -pix_fmt yuv420p10le -g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 2 -passlogfile:v:0 {input}_aom_stats -aom-params 'enable-qm=1:enable-chroma-deltaq=1:enable-tpl-model=1'  -c:a libopus -b:a 34k {output_name}.mkv"
+    return video_info
+
+
+def make_aom_command(input_dict:dict) -> list:
     
-    return [cmd1,cmd2]
+    bitrate:str = input_dict["bitrate"]
+    preset:int = input_dict["preset"]
+    input=""
+    prefix=""
+
+    if "other_input" in input_dict and input_dict["other_input"] != "":
+        input = input_dict["other_input"]
+        prefix = str(pathlib.Path(input).stem)
+    elif "episode_input" in input_dict and input_dict["episode_input"] != "":
+        input = input_dict["episode_input"]
+        prefix = get_episode_from_input(input)
+    else:
+        raise NotImplementedError
+    
+    video_info = get_video_info(input)
+    source_video_width = int(video_info["width"])
+    source_video_height = int(video_info["height"])
+
+    #setting vf_filter
+    vf_filter = ""
+    vf_scale = ""
+    vf_fps = ""
+    vf_filter_output = ""
+
+    target_width = input_dict.get("target_width", 0)
+    target_height = input_dict.get("target_height", 0)
+    target_fps = input_dict.get("target_fps",None)
+
+    if source_video_width != target_width and source_video_height != target_height and target_width != 0 and target_height != 0:
+        vf_scale = f"scale={target_width}:{target_height}"
+
+
+    fps_s = video_info["avg_frame_rate"]  # 30/1, 27000/1001, etc...
+    fps_f = float(Fraction(fps_s))
+    fps_i = int(Fraction(fps_s))
+    # if "target_fps" in input_dict and fps_i != input_dict["target_fps"]:
+    if target_fps and fps_i != target_fps:
+        vf_fps = f"fps={target_fps}"
+
+    vf_filter = ",".join(filter(None, [vf_fps, vf_scale]))
+    if vf_filter:
+        vf_filter = f"-vf {vf_filter} "
+        vf_filter_output = "" + (f"{target_width}x{target_height}_" if vf_scale else "") + (f"f{target_fps}_" if vf_fps else "")
+
+    output_name = f"{prefix}_libaom-av1_cpu{str(preset)}_b{bitrate}_yuv10b_{vf_filter_output}g300_row-mt-1_tile1x1_lag_i_f35_tune-ssim_2pass_qm1_ch-delta1_tpl1_opus34k"
+    
+    cmd1 = f"ffmpeg -i {input} -map 0:v:0 -c:v libaom-av1 -usage good -cpu-used {str(max(preset-2,0))} -b:v {bitrate} -pix_fmt yuv420p10le {vf_filter}-g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 1 -passlogfile:v:0 {prefix}_aom_stats -an -f null /dev/null"
+    cmd2 = f"ffmpeg -i {input} -map 0:v:0 -map '0:a:0?' -c:v libaom-av1 -usage good -cpu-used {str(preset)} -b:v {bitrate} -pix_fmt yuv420p10le {vf_filter}-g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 2 -passlogfile:v:0 {prefix}_aom_stats -aom-params 'enable-qm=1:enable-chroma-deltaq=1:enable-tpl-model=1'  -c:a libopus -b:a 34k {output_name}.mkv"
+    
+    return [cmd1, cmd2]
 
 
 def get_episode_from_input(input_name:str) -> str:
@@ -24,15 +100,15 @@ def get_episode_from_input(input_name:str) -> str:
         raise ValueError()
     
 
-def make_aom_command(input_name:str) -> list:
-    prefix = get_episode_from_input(input_name)
+# def make_aom_command(input_name:str) -> list:
+#     prefix = get_episode_from_input(input_name)
 
-    output_name = f"{prefix}_libaom-av1_cpu2_b150k_yuv10b_g300_row-mt-1_tile1x1_lag_i_f35_tune-ssim_2pass_qm1_ch-delta1_tpl1_opus34k"
+#     output_name = f"{prefix}_libaom-av1_cpu2_b150k_yuv10b_g300_row-mt-1_tile1x1_lag_i_f35_tune-ssim_2pass_qm1_ch-delta1_tpl1_opus34k"
 
-    pass1 = f"ffmpeg -y -i {input_name} -map 0:v:0 -c:v libaom-av1 -usage good -cpu-used 0 -b:v 150k -pix_fmt yuv420p10le -g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 1 -passlogfile:v:0 {prefix}_aom_stats -an -f null /dev/null"
-    pass2 = f"ffmpeg -i {input_name} -map 0:v:0 -map '0:a:0?' -c:v libaom-av1 -usage good -cpu-used 2 -b:v 150k -pix_fmt yuv420p10le -g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 2 -passlogfile:v:0 {prefix}_aom_stats -aom-params 'enable-qm=1:enable-chroma-deltaq=1:enable-tpl-model=1'  -c:a libopus -b:a 34k '{output_name}.mkv'"
+#     pass1 = f"ffmpeg -y -i {input_name} -map 0:v:0 -c:v libaom-av1 -usage good -cpu-used 0 -b:v 150k -pix_fmt yuv420p10le -g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 1 -passlogfile:v:0 {prefix}_aom_stats -an -f null /dev/null"
+#     pass2 = f"ffmpeg -i {input_name} -map 0:v:0 -map '0:a:0?' -c:v libaom-av1 -usage good -cpu-used 2 -b:v 150k -pix_fmt yuv420p10le -g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 2 -passlogfile:v:0 {prefix}_aom_stats -aom-params 'enable-qm=1:enable-chroma-deltaq=1:enable-tpl-model=1'  -c:a libopus -b:a 34k '{output_name}.mkv'"
     
-    return [pass1, pass2]
+#     return [pass1, pass2]
 
 
 def make_svtav1_command(input_name:str) -> list:
@@ -67,15 +143,19 @@ def make_opus_audio_extract_command(input_name) -> list:
     return [f"ffmpeg -i '{input_name}' -vn -c:a libopus -b:a 34k e_{e_nums[0]}_opus_audio.opus"]
 
 
-def run_encode(workinig_dir:str, e_number:int = 0, use_other_input = None):
-    os.chdir(workinig_dir)
+# def run_encode(workinig_dir:str, e_number:int = 0, use_other_input = None):
+def run_encode(input_dict:dict):
+    working_dir = input_dict["working_dir"]
+    
+    os.chdir(working_dir)
     print("Python os CWD:", os.getcwd())
 
-    if use_other_input:
-        commands = make_aom_command_other_input(use_other_input)
-    else:
-        commands = make_aom_command(f"e_{e_number}.mp4")
+    # if use_other_input:
+    #     commands = make_aom_command_other_input(use_other_input)
+    # else:
+    #     commands = make_aom_command(f"e_{e_number}.mp4")
 
+    commands = make_aom_command(input_dict)
 
     for i,com in enumerate(commands):
         print(f"command : {com}")
@@ -209,9 +289,24 @@ if __name__ == "__main__":
     }
 
 
+    input_dict = {
+        "bitrate" : "300k",
+        "preset" : 5,
+        "target_fps" : 30,
+        "target_width" : 1280,
+        "target_height" : 720,
+
+        "working_dir" : "/home/w-304/Downloads/smartden/2주차",
+        "episode_input" : "e_344.mp4",
+        # other_input has a priority than episode_input
+        "other_input" : "36기_02_수_왁스이론.mp4",
+
+    }
+
     # input_name = "e 337.mp4"
-    run_encode("/home/w-304/Downloads/smartden/1주차",use_other_input="03_기초용어이론02.mp4")
     # run_encode("/home/w-304/Downloads/make_subtitles","344")  # only require number
+    # run_encode("/home/w-304/Downloads/smartden/2주차",use_other_input="36_02주차_목_브릿지디자인(lower).mp4")
+    run_encode(input_dict)  # encoding using libaom
     # integrate_mkv_srt("/home/w-304/Downloads/make_subtitles","e_340.mkv")
 
 
