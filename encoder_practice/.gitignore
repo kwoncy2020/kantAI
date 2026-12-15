@@ -7,3 +7,4 @@
 .vscode
 
 metrics/*.json
+metric_json/*
