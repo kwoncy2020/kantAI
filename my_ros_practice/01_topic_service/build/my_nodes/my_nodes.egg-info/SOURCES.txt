@@ -1,0 +1,13 @@
+package.xml
+setup.cfg
+setup.py
+my_nodes/__init__.py
+my_nodes/test_node.py
+my_nodes.egg-info/PKG-INFO
+my_nodes.egg-info/SOURCES.txt
+my_nodes.egg-info/dependency_links.txt
+my_nodes.egg-info/entry_points.txt
+my_nodes.egg-info/requires.txt
+my_nodes.egg-info/top_level.txt
+my_nodes.egg-info/zip-safe
+resource/my_nodes

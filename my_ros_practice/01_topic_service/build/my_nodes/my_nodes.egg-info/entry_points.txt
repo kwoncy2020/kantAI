@@ -1,0 +1,2 @@
+[console_scripts]
+test_node = my_nodes.test_node:main

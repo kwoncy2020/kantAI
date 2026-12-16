@@ -1,0 +1,26 @@
+{
+  "type_description_msg": {
+    "type_description": {
+      "type_name": "my_interfaces/srv/AddNumbers_Response",
+      "fields": [
+        {
+          "name": "result",
+          "type": {
+            "type_id": 8,
+            "capacity": 0,
+            "string_capacity": 0,
+            "nested_type_name": ""
+          },
+          "default_value": ""
+        }
+      ]
+    },
+    "referenced_type_descriptions": []
+  },
+  "type_hashes": [
+    {
+      "type_name": "my_interfaces/srv/AddNumbers_Response",
+      "hash_string": "RIHS01_59d0dcdcf5493b5723cecd9c01446d9468ad11ac785c8414b5cc40f8953f95bc"
+    }
+  ]
+}
