@@ -73,7 +73,7 @@ def make_aom_command(input_dict:dict) -> list:
     fps_f = float(Fraction(fps_s))
     fps_i = int(Fraction(fps_s))
     # if "target_fps" in input_dict and fps_i != input_dict["target_fps"]:
-    if target_fps and fps_i != target_fps:
+    if target_fps and fps_i > target_fps:
         vf_fps = f"fps={target_fps}"
 
     vf_filter = ",".join(filter(None, [vf_fps, vf_scale]))
@@ -84,7 +84,7 @@ def make_aom_command(input_dict:dict) -> list:
     output_name = f"{prefix}_libaom-av1_cpu{str(preset)}_b{bitrate}_yuv10b_{vf_filter_output}g300_row-mt-1_tile1x1_lag_i_f35_tune-ssim_2pass_qm1_ch-delta1_tpl1_opus34k"
     
     cmd1 = f"ffmpeg -i {input} -map 0:v:0 -c:v libaom-av1 -usage good -cpu-used {str(max(preset-2,0))} -b:v {bitrate} -pix_fmt yuv420p10le {vf_filter}-g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 1 -passlogfile:v:0 {prefix}_aom_stats -an -f null /dev/null"
-    cmd2 = f"ffmpeg -i {input} -map 0:v:0 -map '0:a:0?' -c:v libaom-av1 -usage good -cpu-used {str(preset)} -b:v {bitrate} -pix_fmt yuv420p10le {vf_filter}-g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 2 -passlogfile:v:0 {prefix}_aom_stats -aom-params 'enable-qm=1:enable-chroma-deltaq=1:enable-tpl-model=1'  -c:a libopus -b:a 34k {output_name}.mkv"
+    cmd2 = f"ffmpeg -i {input} -map 0:v:0 -map '0:a:0?' -c:v libaom-av1 -usage good -cpu-used {str(preset)} -b:v {bitrate} -pix_fmt yuv420p10le {vf_filter}-g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 2 -passlogfile:v:0 {prefix}_aom_stats -aom-params 'enable-qm=1:enable-chroma-deltaq=1:enable-tpl-model=1'  -c:a libopus -b:a 34k -metadata:s:v:0 title={output_name} {output_name}.mkv"
     
     return [cmd1, cmd2]
 
@@ -158,6 +158,8 @@ def run_encode(input_dict:dict):
     commands = make_aom_command(input_dict)
 
     for i,com in enumerate(commands):
+        # if i==0 : continue  # use when 1-pass already exist.
+
         print(f"command : {com}")
         # result = subprocess.run(com.split(" "), shell=True, capture_output=True, text=True)
         cmd_list = com.split(" ")
@@ -296,10 +298,12 @@ if __name__ == "__main__":
         "target_width" : 1280,
         "target_height" : 720,
 
-        "working_dir" : "/home/w-304/Downloads/smartden/2주차",
+        "working_dir" : "/home/w-304/Downloads/smartden/3주차",
+
         "episode_input" : "e_344.mp4",
         # other_input has a priority than episode_input
-        "other_input" : "36기_02_수_왁스이론.mp4",
+        "other_input" : "36기_03_브릿지와_가교치의_이해.mp4",
+        # "other_input" : "",
 
     }
 
