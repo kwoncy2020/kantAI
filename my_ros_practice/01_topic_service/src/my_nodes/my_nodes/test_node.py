@@ -1,4 +1,4 @@
-import rclpy
+import rclpy, time
 from rclpy.node import Node
 
 from my_interfaces.msg import SensorData
@@ -24,7 +24,11 @@ class TestNode(Node):
         self.publisher.publish(msg)
 
     def add_callback(self, request, response):
+        self.get_logger().info("Service START")
+        time.sleep(5)
         response.result = request.a + request.b
+        self.get_logger().info("Service END")
+        
         return response
 
 
@@ -36,7 +40,7 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
-        node.destory_node()
+        node.destroy_node()
         rclpy.try_shutdown()
 
 if __name__ == "__main__":

@@ -25,6 +25,9 @@ setup(
     entry_points={
         'console_scripts': [
             "test_node = my_nodes.test_node:main",
+            "sensor_subscriber = my_nodes.subscriber:main",
+            "service_client = my_nodes.service_client:main",
+            "s_client_subscriber = my_nodes.combined_node:main"
         ],
     },
 )
