@@ -298,11 +298,11 @@ if __name__ == "__main__":
         "target_width" : 1280,
         "target_height" : 720,
 
-        "working_dir" : "/home/w-304/Downloads/smartden/3주차",
+        "working_dir" : "/home/w-304/Downloads/smartden/4주차/임플란트영상/임플란트영상",
 
         "episode_input" : "e_344.mp4",
         # other_input has a priority than episode_input
-        "other_input" : "36기_03_브릿지와_가교치의_이해.mp4",
+        "other_input" : "02_임플란트모델작업_치기공소.mov",
         # "other_input" : "",
 
     }

@@ -1,4 +1,4 @@
-import rclpy
+import rclpy, time
 from rclpy.node import Node
 from my_interfaces.srv import AddNumbers
 
@@ -22,14 +22,15 @@ class AddClient(Node):
 def main():
     rclpy.init()
     node = AddClient()
-
+    s_time = time.monotonic()
     print("Sending request")
     future = node.send_request(10,20)
-
+    
     print("Request sent")
     rclpy.spin_until_future_complete(node, future)
 
     print("Response received")
+    print(f"time : {time.monotonic() - s_time}")
     response = future.result()
 
     node.get_logger().info( f"Result : {response.result}")

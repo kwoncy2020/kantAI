@@ -8,3 +8,6 @@
 
 metrics/*.json
 metric_json/*
+
+**/build/
+**/log/
