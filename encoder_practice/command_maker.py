@@ -35,7 +35,7 @@ def get_video_info(input) -> dict:
     return video_info
 
 
-def make_aom_command(input_dict:dict) -> list:
+def make_aom_command(input_dict:dict) -> dict:
     
     bitrate:str = input_dict["bitrate"]
     preset:int = input_dict["preset"]
@@ -81,12 +81,49 @@ def make_aom_command(input_dict:dict) -> list:
         vf_filter = f"-vf {vf_filter} "
         vf_filter_output = "" + (f"{target_width}x{target_height}_" if vf_scale else "") + (f"f{target_fps}_" if vf_fps else "")
 
-    output_name = f"{prefix}_libaom-av1_cpu{str(preset)}_b{bitrate}_yuv10b_{vf_filter_output}g300_row-mt-1_tile1x1_lag_i_f35_tune-ssim_2pass_qm1_ch-delta1_tpl1_opus34k"
+    stat_file_name = f"{prefix}_aom_stats"
+    output_stem = f"{prefix}_libaom-av1_cpu{str(preset)}_b{bitrate}_yuv10b_{vf_filter_output}g300_row-mt-1_tile1x1_lag_i_f35_tune-ssim_2pass_qm1_ch-delta1_tpl1_opus34k"
+    meta_title = f"title={output_stem}"
+    output_name = f"{output_stem}.mkv"
+
+    # cmd_line1 = f"ffmpeg -i {input} -map 0:v:0 -c:v libaom-av1 -usage good -cpu-used {str(max(preset-2,0))} -b:v {bitrate} -pix_fmt yuv420p10le {vf_filter}-g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 1 -passlogfile:v:0 {stat_file_name} -an -f null /dev/null"
+    cmd_line1 = f"ffmpeg -i dummy_input -map 0:v:0 -c:v libaom-av1 -usage good -cpu-used {str(max(preset-2,0))} -b:v {bitrate} -pix_fmt yuv420p10le {vf_filter}-g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 1 -passlogfile:v:0 dummy_stat_file -an -f null /dev/null"
+    # cmd_line2 = f"ffmpeg -i {input} -map 0:v:0 -map '0:a:0?' -c:v libaom-av1 -usage good -cpu-used {str(preset)} -b:v {bitrate} -pix_fmt yuv420p10le {vf_filter}-g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 2 -passlogfile:v:0 {prefix}_aom_stats -aom-params 'enable-qm=1:enable-chroma-deltaq=1:enable-tpl-model=1'  -c:a libopus -b:a 34k -metadata:s:v:0 title={output_stem} {output_name}"
+    cmd_line2 = f"ffmpeg -i dummy_input -map 0:v:0 -map '0:a:0?' -c:v libaom-av1 -usage good -cpu-used {str(preset)} -b:v {bitrate} -pix_fmt yuv420p10le {vf_filter}-g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 2 -passlogfile:v:0 dummy_stat_file -aom-params 'enable-qm=1:enable-chroma-deltaq=1:enable-tpl-model=1'  -c:a libopus -b:a 34k -metadata:s:v:0 dummy_title dummy_output"
+
+    # cmd_list1 = ["ffmpeg", "-i", f"{input}", "-map 0:v:0", "-c:v", "libaom-av1", "-usage", "good", "-cpu-used", f"{str(max(preset-2,0))}", "-b:v", f"{bitrate}", "-pix_fmt", "yuv420p10le", ], 
+
     
-    cmd1 = f"ffmpeg -i {input} -map 0:v:0 -c:v libaom-av1 -usage good -cpu-used {str(max(preset-2,0))} -b:v {bitrate} -pix_fmt yuv420p10le {vf_filter}-g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 1 -passlogfile:v:0 {prefix}_aom_stats -an -f null /dev/null"
-    cmd2 = f"ffmpeg -i {input} -map 0:v:0 -map '0:a:0?' -c:v libaom-av1 -usage good -cpu-used {str(preset)} -b:v {bitrate} -pix_fmt yuv420p10le {vf_filter}-g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 2 -passlogfile:v:0 {prefix}_aom_stats -aom-params 'enable-qm=1:enable-chroma-deltaq=1:enable-tpl-model=1'  -c:a libopus -b:a 34k -metadata:s:v:0 title={output_name} {output_name}.mkv"
+
     
-    return [cmd1, cmd2]
+    cmd_dict = {}
+    for i, cmd in enumerate([cmd_line1, cmd_line2]):
+
+        cmd_list = cmd.split(" ")
+        # shell 커맨드 안에 작은 따옴표로 감싸져 있는 경우가 있음.
+        cmd_list = [re.sub(r"""^(['"])(.*)\1$""", r"\2", x) for x in cmd_list if x.strip()]
+        # to restore input having space on it.
+        for j, part in enumerate(cmd_list):
+            if part == "dummy_input":
+                cmd_list[j] = input
+            elif part == "dummy_stat_file":
+                cmd_list[j] = stat_file_name
+            elif part == "dummy_title":
+                cmd_list[j] = meta_title
+            elif part == "dummy_output":
+                cmd_list[j] = output_name
+
+        cmd_dict[f"cmd_list{i+1}"] = cmd_list
+
+        cmd = cmd.replace("dummy_input", f"'{input}'")
+        cmd = cmd.replace("dummy_stat_file", f"'{prefix}_aom_stats'")
+        cmd = cmd.replace("dummy_title", f"'{meta_title}'")
+        cmd = cmd.replace("dummy_output", f"'{output_name}'")
+        cmd_dict[f"cmd_line{i+1}"] = cmd
+
+        
+
+    return cmd_dict
 
 
 def get_episode_from_input(input_name:str) -> str:
@@ -155,17 +192,15 @@ def run_encode(input_dict:dict):
     # else:
     #     commands = make_aom_command(f"e_{e_number}.mp4")
 
-    commands = make_aom_command(input_dict)
+    # commands = make_aom_command(input_dict)
+    command_dict = make_aom_command(input_dict)
+    command_lines = [command_dict["cmd_line1"], command_dict["cmd_line2"]]
+    commands = [command_dict["cmd_list1"], command_dict["cmd_list2"]]
 
-    for i,com in enumerate(commands):
+    for i,cmd_list in enumerate(commands):
         # if i==0 : continue  # use when 1-pass already exist.
 
-        print(f"command : {com}")
-        # result = subprocess.run(com.split(" "), shell=True, capture_output=True, text=True)
-        cmd_list = com.split(" ")
-        # shell 커맨드 안에 작은 따옴표로 감싸져 있는 경우가 있음.
-        cmd_list = [re.sub(r"""^(['"])(.*)\1$""", r"\2", x) for x in cmd_list if x.strip()]
-
+        print("command start: ",command_lines[i])
         # process = subprocess.Popen(['bash', "-c", "pwd"], stdin=None, stdout=None, stderr=None)
         process = subprocess.Popen(cmd_list, stdin=None, stdout=None, stderr=None)
 
@@ -173,8 +208,10 @@ def run_encode(input_dict:dict):
 
         if process.returncode == 0:
             print(f"command {i} done. ({commands[i]})")
+            print(command_lines[i])
         else:
             print("FFmpeg 실행 실패:", process.returncode)
+        
 
     return 
 
@@ -298,11 +335,12 @@ if __name__ == "__main__":
         "target_width" : 1280,
         "target_height" : 720,
 
-        "working_dir" : "/home/w-304/Downloads/smartden/4주차/임플란트영상/임플란트영상",
+        "working_dir" : "/home/w-304/Downloads/smartden/8주차/관련영상/관련영상",
 
         "episode_input" : "e_344.mp4",
         # other_input has a priority than episode_input
-        "other_input" : "02_임플란트모델작업_치기공소.mov",
+        # "other_input" : "어벗트먼트_제작영상TruAbutment_CAD_CAM_Abutment_Milling_in_Action - from_YouTube.mp4",
+        "other_input" : "01 fabrication of maxillary and mandibular custom tray.mp4",
         # "other_input" : "",
 
     }
