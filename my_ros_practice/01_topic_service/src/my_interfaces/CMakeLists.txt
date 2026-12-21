@@ -11,8 +11,10 @@ find_package(ament_cmake REQUIRED)
 # further dependencies manually.
 # find_package(<dependency> REQUIRED)
 find_package(rosidl_default_generators REQUIRED)
+find_package(action_msgs REQUIRED)
 
-rosidl_generate_interfaces(${PROJECT_NAME} "msg/SensorData.msg" "srv/AddNumbers.srv")
+
+rosidl_generate_interfaces(${PROJECT_NAME} "msg/SensorData.msg" "srv/AddNumbers.srv" "action/SumNumbers.action")
 
 
 if(BUILD_TESTING)

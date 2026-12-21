@@ -27,7 +27,9 @@ setup(
             "test_node = my_nodes.test_node:main",
             "sensor_subscriber = my_nodes.subscriber:main",
             "service_client = my_nodes.service_client:main",
-            "s_client_subscriber = my_nodes.combined_node:main"
+            "s_client_subscriber = my_nodes.combined_node:main",
+            "vision_node = my_nodes.vision_node:main",
+            "action_server = my_nodes.action_server:main", 
         ],
     },
 )
