@@ -1,5 +1,10 @@
-import re, pathlib, os, subprocess, glob, json
+import re, pathlib, os, subprocess, glob, json, time
 from fractions import Fraction
+
+import tkinter as tk 
+from datetime import datetime, timedelta
+from notify_popup import notify_popup
+
 
 def get_video_info(input) -> dict:
     input_file = input
@@ -182,10 +187,16 @@ def make_opus_audio_extract_command(input_name) -> list:
 
 # def run_encode(workinig_dir:str, e_number:int = 0, use_other_input = None):
 def run_encode(input_dict:dict):
+    s_time = time.monotonic()
+    started_at = datetime.now()
+    start_counter = time.perf_counter()
+
     working_dir = input_dict["working_dir"]
     
     os.chdir(working_dir)
+    print("\n\n\n\n")
     print("Python os CWD:", os.getcwd())
+    print("\n\n")
 
     # if use_other_input:
     #     commands = make_aom_command_other_input(use_other_input)
@@ -211,7 +222,19 @@ def run_encode(input_dict:dict):
             print(command_lines[i])
         else:
             print("FFmpeg 실행 실패:", process.returncode)
-        
+
+    print("ren_encode finished. time: ", time.monotonic()-s_time)
+
+    # making popup
+    finished_at = datetime.now()
+    elapsed = timedelta(seconds = int(time.perf_counter() - started_at))
+    popup_message = (
+        f"{command_dict["cmd_line2"]}\n\n"
+        f"started at : {started_at:%Y-%m-%d %H:%M:%S}\n"
+        f"finished at : {finished_at:%Y-%m-%d %H:%M:%S}\n"
+        f"elapsed : {elapsed}"
+    )
+    notify_popup(title="enc done.", message="popup_message")
 
     return 
 
@@ -285,6 +308,24 @@ def integrate_mkv_srt(working_dir:str, input_name:str):
 
     return
 
+
+def run_sequence(input_dict:dict):
+    s_time = time.monotonic()
+    inputs = input_dict["sequence_input"]
+    input_dict["working_dir"] = None
+    input_dict["other_input"] = None
+    input_dict["episode_input"] = None
+
+    for i, inp in enumerate(inputs):
+        full_path = pathlib.Path(inp)
+        input_dict["working_dir"] = full_path.parent
+        input_dict["other_input"] = full_path.name
+        run_encode(input_dict)
+
+    print("run_sequence finished. total sequence time: ", time.monotonic()-s_time)
+    return
+
+
 if __name__ == "__main__":
     default_dict = {
                     "v_codec": "libsvtav1", 
@@ -335,21 +376,33 @@ if __name__ == "__main__":
         "target_width" : 1280,
         "target_height" : 720,
 
-        "working_dir" : "/home/w-304/Downloads/smartden/8주차/관련영상/관련영상",
+        "working_dir" : "/home/w-304/Downloads/smartden/8주차",
 
         "episode_input" : "e_344.mp4",
         # other_input has a priority than episode_input
-        # "other_input" : "어벗트먼트_제작영상TruAbutment_CAD_CAM_Abutment_Milling_in_Action - from_YouTube.mp4",
-        "other_input" : "01 fabrication of maxillary and mandibular custom tray.mp4",
+        "other_input" : "36_08_화_central design.mp4",
         # "other_input" : "",
 
+        "sequence_input" : [
+            "/home/w-304/Downloads/smartden/8주차/관련영상/관련영상/02_ Border Molding and Secondary Impression  Mandible.mp4",
+            "/home/w-304/Downloads/smartden/8주차/관련영상/관련영상/03_MAKING WAX BITE BLOCKS from start to finish In 10 mins only. waxbae,denture.mp4",
+            "/home/w-304/Downloads/smartden/8주차/관련영상/관련영상/04_bite.mp4",
+            "/home/w-304/Downloads/smartden/8주차/관련영상/관련영상/05_toothsetup.mp4",
+            "/home/w-304/Downloads/smartden/8주차/관련영상/관련영상/06_How Dentures Are Made.mp4",
+            "/home/w-304/Downloads/smartden/8주차/관련영상/관련영상/07_3D Printing Digital Dentures.mp4",
+
+        ]
     }
 
     # input_name = "e 337.mp4"
     # run_encode("/home/w-304/Downloads/make_subtitles","344")  # only require number
-    # run_encode("/home/w-304/Downloads/smartden/2주차",use_other_input="36_02주차_목_브릿지디자인(lower).mp4")
+    # run_encode("/home/w-304/Downloads/smartden/2주차", use_other_input="36_02주차_목_브릿지디자인(lower).mp4")
+    
     run_encode(input_dict)  # encoding using libaom
     # integrate_mkv_srt("/home/w-304/Downloads/make_subtitles","e_340.mkv")
+
+    # run_sequence(input_dict)
+
 
 
 
