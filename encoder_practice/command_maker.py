@@ -227,14 +227,14 @@ def run_encode(input_dict:dict):
 
     # making popup
     finished_at = datetime.now()
-    elapsed = timedelta(seconds = int(time.perf_counter() - started_at))
+    elapsed = timedelta(seconds = int(time.perf_counter() - start_counter))
     popup_message = (
         f"{command_dict["cmd_line2"]}\n\n"
         f"started at : {started_at:%Y-%m-%d %H:%M:%S}\n"
         f"finished at : {finished_at:%Y-%m-%d %H:%M:%S}\n"
         f"elapsed : {elapsed}"
     )
-    notify_popup(title="enc done.", message="popup_message")
+    notify_popup(title="enc done.", message=popup_message, log_path=input_dict["log_path"])
 
     return 
 
@@ -376,11 +376,12 @@ if __name__ == "__main__":
         "target_width" : 1280,
         "target_height" : 720,
 
-        "working_dir" : "/home/w-304/Downloads/smartden/8주차",
+        "log_path" : "/home/w-304/cyk_kantAI/encoding_log.txt",
+        "working_dir" : "/home/w-304/Downloads/smartden/9주차",
 
         "episode_input" : "e_344.mp4",
         # other_input has a priority than episode_input
-        "other_input" : "36_08_화_central design.mp4",
+        "other_input" : "01_이론총정리.mp4",
         # "other_input" : "",
 
         "sequence_input" : [

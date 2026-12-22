@@ -42,17 +42,42 @@ def show_popup(title, message):
     root.mainloop()
 
 
-def notify_popup(title, message):
-    subprocess.Popen(
-        [
-            sys.executable,
-            str(Path(__file__).resolve()),
-            title,
-            message,
-        ],
-        stdin=subprocess.DEVNULL,
-    )
+def notify_popup(title, message, log_path=None):
 
+    if log_path is None:
+        log_path = Path(__file__).resolve().parent / "encoding_log.txt"
 
+    log_path = Path(log_path)
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+
+    with open(log_path, "a", encoding="utf-8") as f:
+        f.write(f"[{title}]\n")
+        f.write(f"[{message}]\n")
+        f.write("-"*30 + "\n\n")
+
+    debug_path = log_path.parent / "popup_debug.log"
+
+    cmd = [
+                sys.executable,
+                str(Path(__file__).resolve()),
+                title,
+                message,
+            ]
+
+    with open(debug_path, "a", encoding="utf-8") as f:
+        f.write(f"Python: {sys.executable}\n")
+        f.write(f"Script: {Path(__file__).resolve()}\n")
+        f.flush()
+        p = subprocess.Popen(
+            cmd,
+            stdin=subprocess.DEVNULL,
+            stdout=f,
+            stderr=f,
+            start_new_session=True,
+        )
+
+    print(f"Popup PID: {p.pid}")
+    return p
+    
 if __name__ == "__main__":
     show_popup(sys.argv[1], sys.argv[2])
