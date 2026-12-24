@@ -44,6 +44,7 @@ def make_aom_command(input_dict:dict) -> dict:
     
     bitrate:str = input_dict["bitrate"]
     preset:int = input_dict["preset"]
+    audio_rate : str = input_dict["audio_rate"]
     input=""
     prefix=""
 
@@ -70,7 +71,8 @@ def make_aom_command(input_dict:dict) -> dict:
     target_height = input_dict.get("target_height", 0)
     target_fps = input_dict.get("target_fps",None)
 
-    if source_video_width != target_width and source_video_height != target_height and target_width != 0 and target_height != 0:
+    if source_video_width > target_width or source_video_height > target_height and target_width != 0 and target_height != 0:
+        # maintain source resolution when it lower than target
         vf_scale = f"scale={target_width}:{target_height}"
 
 
@@ -94,7 +96,7 @@ def make_aom_command(input_dict:dict) -> dict:
     # cmd_line1 = f"ffmpeg -i {input} -map 0:v:0 -c:v libaom-av1 -usage good -cpu-used {str(max(preset-2,0))} -b:v {bitrate} -pix_fmt yuv420p10le {vf_filter}-g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 1 -passlogfile:v:0 {stat_file_name} -an -f null /dev/null"
     cmd_line1 = f"ffmpeg -i dummy_input -map 0:v:0 -c:v libaom-av1 -usage good -cpu-used {str(max(preset-2,0))} -b:v {bitrate} -pix_fmt yuv420p10le {vf_filter}-g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 1 -passlogfile:v:0 dummy_stat_file -an -f null /dev/null"
     # cmd_line2 = f"ffmpeg -i {input} -map 0:v:0 -map '0:a:0?' -c:v libaom-av1 -usage good -cpu-used {str(preset)} -b:v {bitrate} -pix_fmt yuv420p10le {vf_filter}-g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 2 -passlogfile:v:0 {prefix}_aom_stats -aom-params 'enable-qm=1:enable-chroma-deltaq=1:enable-tpl-model=1'  -c:a libopus -b:a 34k -metadata:s:v:0 title={output_stem} {output_name}"
-    cmd_line2 = f"ffmpeg -i dummy_input -map 0:v:0 -map '0:a:0?' -c:v libaom-av1 -usage good -cpu-used {str(preset)} -b:v {bitrate} -pix_fmt yuv420p10le {vf_filter}-g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 2 -passlogfile:v:0 dummy_stat_file -aom-params 'enable-qm=1:enable-chroma-deltaq=1:enable-tpl-model=1'  -c:a libopus -b:a 34k -metadata:s:v:0 dummy_title dummy_output"
+    cmd_line2 = f"ffmpeg -i dummy_input -map 0:v:0 -map '0:a:0?' -c:v libaom-av1 -usage good -cpu-used {str(preset)} -b:v {bitrate} -pix_fmt yuv420p10le {vf_filter}-g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 2 -passlogfile:v:0 dummy_stat_file -aom-params 'enable-qm=1:enable-chroma-deltaq=1:enable-tpl-model=1'  -c:a libopus -b:a {audio_rate} -metadata:s:v:0 dummy_title dummy_output"
 
     # cmd_list1 = ["ffmpeg", "-i", f"{input}", "-map 0:v:0", "-c:v", "libaom-av1", "-usage", "good", "-cpu-used", f"{str(max(preset-2,0))}", "-b:v", f"{bitrate}", "-pix_fmt", "yuv420p10le", ], 
 
@@ -370,11 +372,17 @@ if __name__ == "__main__":
 
 
     input_dict = {
-        "bitrate" : "300k",
+        "bitrate" : "600k",
         "preset" : 5,
+        "audio_rate" : "48k",
         "target_fps" : 30,
-        "target_width" : 1280,
-        "target_height" : 720,
+
+        #apply bigger_bitrate when the source over 1280x760.
+        "bigger_bitrate" : "800k",
+
+        #maintain source resolution. only resize when the source is higher than target.
+        "target_width" : 1920,
+        "target_height" : 1080,
 
         "log_path" : "/home/w-304/cyk_kantAI/encoding_log.txt",
         "working_dir" : "/home/w-304/Downloads/smartden/9주차",
@@ -385,24 +393,22 @@ if __name__ == "__main__":
         # "other_input" : "",
 
         "sequence_input" : [
-            "/home/w-304/Downloads/smartden/8주차/관련영상/관련영상/02_ Border Molding and Secondary Impression  Mandible.mp4",
-            "/home/w-304/Downloads/smartden/8주차/관련영상/관련영상/03_MAKING WAX BITE BLOCKS from start to finish In 10 mins only. waxbae,denture.mp4",
-            "/home/w-304/Downloads/smartden/8주차/관련영상/관련영상/04_bite.mp4",
-            "/home/w-304/Downloads/smartden/8주차/관련영상/관련영상/05_toothsetup.mp4",
-            "/home/w-304/Downloads/smartden/8주차/관련영상/관련영상/06_How Dentures Are Made.mp4",
-            "/home/w-304/Downloads/smartden/8주차/관련영상/관련영상/07_3D Printing Digital Dentures.mp4",
+            "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP01 720p BluRay x264 NhaNc3.mkv",
 
         ]
+        # "sequence_input" : [
+        
+        #         ]
     }
 
     # input_name = "e 337.mp4"
     # run_encode("/home/w-304/Downloads/make_subtitles","344")  # only require number
     # run_encode("/home/w-304/Downloads/smartden/2주차", use_other_input="36_02주차_목_브릿지디자인(lower).mp4")
     
-    run_encode(input_dict)  # encoding using libaom
+    # run_encode(input_dict)  # encoding using libaom
+    run_sequence(input_dict)
     # integrate_mkv_srt("/home/w-304/Downloads/make_subtitles","e_340.mkv")
 
-    # run_sequence(input_dict)
 
 
 
