@@ -70,11 +70,13 @@ def make_aom_command(input_dict:dict) -> dict:
     target_width = input_dict.get("target_width", 0)
     target_height = input_dict.get("target_height", 0)
     target_fps = input_dict.get("target_fps",None)
+    
+    if source_video_width > 1280 and source_video_height > 760:
+        bitrate = input_dict["bigger_bitrate"]
 
     if source_video_width > target_width or source_video_height > target_height and target_width != 0 and target_height != 0:
         # maintain source resolution when it lower than target
         vf_scale = f"scale={target_width}:{target_height}"
-
 
     fps_s = video_info["avg_frame_rate"]  # 30/1, 27000/1001, etc...
     fps_f = float(Fraction(fps_s))
