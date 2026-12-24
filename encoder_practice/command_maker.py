@@ -16,7 +16,9 @@ def get_video_info(input) -> dict:
         "-v", "error",
         "-select_streams", "v:0",
         "-show_entries",
-        "stream=width,height,avg_frame_rate",
+        # "stream=width,height,avg_frame_rate",
+        # "stream=width,height,avg_frame_rate:format_tags=title",  # global title
+        "stream=width,height,avg_frame_rate:stream_tags=title",  # stream title
         "-of", "json",
         input_file
     ]
@@ -28,7 +30,14 @@ def get_video_info(input) -> dict:
         check=True
     )
 
-    video_info = json.loads(result.stdout)["streams"][0]
+
+    probe_data = json.loads(result.stdout)
+    video_info = probe_data["streams"][0]
+
+    # Title 메타데이터 가져오기
+    global_title = probe_data.get("format", {}).get("tags", {}).get("title", "")
+    stream_title = video_info["tags"].get("title","")
+    video_info["title"] = stream_title
 
     width = video_info["width"]
     height = video_info["height"]
@@ -36,7 +45,8 @@ def get_video_info(input) -> dict:
 
     print(f"Input Resolution: {width}x{height}")
     print(f"Input FPS: {fps}")
-    
+    print(f"Input Title: {video_info["title"]}")
+
     return video_info
 
 
@@ -91,7 +101,7 @@ def make_aom_command(input_dict:dict) -> dict:
         vf_filter_output = "" + (f"{target_width}x{target_height}_" if vf_scale else "") + (f"f{target_fps}_" if vf_fps else "")
 
     stat_file_name = f"{prefix}_aom_stats"
-    output_stem = f"{prefix}_libaom-av1_cpu{str(preset)}_b{bitrate}_yuv10b_{vf_filter_output}g300_row-mt-1_tile1x1_lag_i_f35_tune-ssim_2pass_qm1_ch-delta1_tpl1_opus34k"
+    output_stem = f"{prefix}_libaom-av1_cpu{str(preset)}_b{bitrate}_yuv10b_{vf_filter_output}g300_row-mt-1_tile1x1_lag_i_f35_tune-ssim_2pass_qm1_ch-delta1_tpl1_opus{audio_rate}"
     meta_title = f"title={output_stem}"
     output_name = f"{output_stem}.mkv"
 
@@ -313,14 +323,21 @@ def integrate_mkv_srt(working_dir:str, input_name:str):
     return
 
 
-def run_sequence(input_dict:dict):
+def run_sequence(base_input_dict:dict, sequence_input:list):
     s_time = time.monotonic()
-    inputs = input_dict["sequence_input"]
+    inputs = sequence_input
+    input_dict = base_input_dict | {}
     input_dict["working_dir"] = None
     input_dict["other_input"] = None
     input_dict["episode_input"] = None
 
     for i, inp in enumerate(inputs):
+        if type(inp) == dict:      
+            input_dict = input_dict | inp          # writeover input_dict
+            continue
+        elif type(inp) == str and inp == "use_base_input_dict":
+            input_dict = base_input_dict | {}
+
         full_path = pathlib.Path(inp)
         input_dict["working_dir"] = full_path.parent
         input_dict["other_input"] = full_path.name
@@ -331,49 +348,49 @@ def run_sequence(input_dict:dict):
 
 
 if __name__ == "__main__":
-    default_dict = {
-                    "v_codec": "libsvtav1", 
-                    "v_bitrate" : "150k",
-                    "v_maxrate" : "300k",
+    # default_dict = {
+    #                 "v_codec": "libsvtav1", 
+    #                 "v_bitrate" : "150k",
+    #                 "v_maxrate" : "300k",
                     
-                    "preset" : "3",
+    #                 "preset" : "3",
 
-                    "a_codec" : "libopus",
-                    "a_bitrate" : "34k",
-                    }
+    #                 "a_codec" : "libopus",
+    #                 "a_bitrate" : "34k",
+    #                 }
 
-    nvenc_dict = {
-                    "v_codec": "av1_nvenc",
-                    "preset" : "p7",
-                    # "v_bitrate" : "10k",
-                    "v_bitrate" : "150k",
-                    # "v_maxrate" : "20k",
-                    "v_maxrate" : "300k",
-                    "a_bitrate" : "34k",
+    # nvenc_dict = {
+    #                 "v_codec": "av1_nvenc",
+    #                 "preset" : "p7",
+    #                 # "v_bitrate" : "10k",
+    #                 "v_bitrate" : "150k",
+    #                 # "v_maxrate" : "20k",
+    #                 "v_maxrate" : "300k",
+    #                 "a_bitrate" : "34k",
                     
-                    "is_add_additaion_options" : True,
-                    "additional options" : [
-                            "-rc vbr",
-                            "-cq 10",       # 0~60 낮을수록 화질좋음     
-                            "-multipass fullres",
-                            "-rc-lookahead 32",
-                            "-tune hq",
-                            "-spatial-aq 1",
-                            "-temporal-aq 1",
-                            "-vf format=nv12,hwupload_cuda,scale_cuda=640:360",
-                            # "-vf format=nv12,hwupload_cuda,scale_cuda=960:480",
+    #                 "is_add_additaion_options" : True,
+    #                 "additional options" : [
+    #                         "-rc vbr",
+    #                         "-cq 10",       # 0~60 낮을수록 화질좋음     
+    #                         "-multipass fullres",
+    #                         "-rc-lookahead 32",
+    #                         "-tune hq",
+    #                         "-spatial-aq 1",
+    #                         "-temporal-aq 1",
+    #                         "-vf format=nv12,hwupload_cuda,scale_cuda=640:360",
+    #                         # "-vf format=nv12,hwupload_cuda,scale_cuda=960:480",
 
-                            ]
-
-
-                }
-
-    AOM_dict = {
-                    "v_codec": "libaom-av1",
-    }
+    #                         ]
 
 
-    input_dict = {
+    #             }
+
+    # AOM_dict = {
+    #                 "v_codec": "libaom-av1",
+    # }
+
+    # 640x360, 960x540, 1280x720, 1920x1080
+    base_input_dict = {
         "bitrate" : "600k",
         "preset" : 5,
         "audio_rate" : "48k",
@@ -392,33 +409,25 @@ if __name__ == "__main__":
         "episode_input" : "e_344.mp4",
         # other_input has a priority than episode_input
         "other_input" : "01_이론총정리.mp4",
-        # "other_input" : "",
-
-        "sequence_input" : [
-            "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP01 720p BluRay x264 NhaNc3.mkv",
-
-        ]
         # "sequence_input" : [
-        
-        #         ]
+        #     "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP01 720p BluRay x264 NhaNc3.mkv",
+        # ]
     }
+        
+
+    sequence_input = [
+        {"bitrate":"150k", "preset": 2, "audio_rate" : "34k"},
+        "/home/w-304/Downloads/make_subtitles/e_340.mp4",
+        "use_base_input_dict",
+        "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP03 720p BluRay x264 NhaNc3.mkv",
+
+            ]
 
     # input_name = "e 337.mp4"
     # run_encode("/home/w-304/Downloads/make_subtitles","344")  # only require number
     # run_encode("/home/w-304/Downloads/smartden/2주차", use_other_input="36_02주차_목_브릿지디자인(lower).mp4")
     
     # run_encode(input_dict)  # encoding using libaom
-    run_sequence(input_dict)
+    run_sequence(base_input_dict, sequence_input)
     # integrate_mkv_srt("/home/w-304/Downloads/make_subtitles","e_340.mkv")
-
-
-
-
-
-    # print("make_enc_command")
-    # print(make_enc_command(input_name, nvenc_dict,default_dict))
-    # print("make_orig_audio_extract_command")
-    # print(make_orig_audio_extract_command(input_name))
-    # print("make_opus_audio_extract_command")
-    # print(make_opus_audio_extract_command(input_name))
 
