@@ -30,6 +30,9 @@ setup(
             "s_client_subscriber = my_nodes.combined_node:main",
             "vision_node = my_nodes.vision_node:main",
             "action_server = my_nodes.action_server:main", 
+
+            "qos_publisher = my_nodes.qos_publisher:main",
+            "qos_subscriber = my_nodes.qos_subscriber:main",
         ],
     },
 )
