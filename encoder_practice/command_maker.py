@@ -36,7 +36,7 @@ def get_video_info(input) -> dict:
 
     # Title 메타데이터 가져오기
     global_title = probe_data.get("format", {}).get("tags", {}).get("title", "")
-    stream_title = video_info["tags"].get("title","")
+    stream_title = video_info.get("tags", {}).get("title","")
     video_info["title"] = stream_title
 
     width = video_info["width"]
@@ -337,6 +337,7 @@ def run_sequence(base_input_dict:dict, sequence_input:list):
             continue
         elif type(inp) == str and inp == "use_base_input_dict":
             input_dict = base_input_dict | {}
+            continue
 
         full_path = pathlib.Path(inp)
         input_dict["working_dir"] = full_path.parent
@@ -415,13 +416,25 @@ if __name__ == "__main__":
     }
         
 
-    sequence_input = [
-        {"bitrate":"150k", "preset": 2, "audio_rate" : "34k"},
-        "/home/w-304/Downloads/make_subtitles/e_340.mp4",
-        "use_base_input_dict",
-        "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP03 720p BluRay x264 NhaNc3.mkv",
+    # sequence_input = [
+    #     # {"bitrate":"150k", "preset": 2, "audio_rate" : "34k"},
+    #     # "/home/w-304/Downloads/make_subtitles/e_340.mp4",
+    #     "use_base_input_dict",
+    #     "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP03 720p BluRay x264 NhaNc3.mkv",
+    #     "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP04 720p BluRay x264 NhaNc3.mkv",
+    #     "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP05 720p BluRay x264 NhaNc3.mkv",
+    #     "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP06 720p BluRay x264 NhaNc3.mkv",
+    #         ]
 
-            ]
+    sequence_input = [
+            # {"bitrate":"150k", "preset": 2, "audio_rate" : "34k"},
+            # "use_base_input_dict",
+        "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP07 720p BluRay x264 NhaNc3.mkv",
+        "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP08 720p BluRay x264 NhaNc3.mkv",
+        "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP09 720p BluRay x264 NhaNc3.mkv",
+        "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP10 720p BluRay x264 NhaNc3.mkv",
+                ]
+
 
     # input_name = "e 337.mp4"
     # run_encode("/home/w-304/Downloads/make_subtitles","344")  # only require number
