@@ -8,45 +8,85 @@ from notify_popup import notify_popup
 
 def get_video_info(input) -> dict:
     input_file = input
-    # output_file = "output.mp4"
 
-    # 1. 영상 정보 확인
-    probe_cmd = [
-        "ffprobe",
-        "-v", "error",
-        "-select_streams", "v:0",
-        "-show_entries",
-        # "stream=width,height,avg_frame_rate",
-        # "stream=width,height,avg_frame_rate:format_tags=title",  # global title
-        "stream=width,height,avg_frame_rate:stream_tags=title",  # stream title
-        "-of", "json",
-        input_file
-    ]
+    def get_stream_info(input_file, stream_type):
 
-    result = subprocess.run(
-        probe_cmd,
-        capture_output=True,
-        text=True,
-        check=True
-    )
+        probe_cmd = [
+            "ffprobe",
+            "-v", "error",
+            "-select_streams", stream_type,
+            "-show_entries",
+            # "-show_streams",
+            # "-show_format",
+            # "stream=width,height,avg_frame_rate",
+            # "stream=width,height,avg_frame_rate:format_tags=title",  # global title
+            "stream=codec_type,codec_name,width,height,avg_frame_rate,"
+            "bit_rate,channels,channel_layout,sample_rate:stream_tags=title:"  # stream title
+            "format=title,bit_rate,duration,size",
+            "-of", "json",
+            input_file
+        ]
+
+        result = subprocess.run(
+            probe_cmd,
+            capture_output=True,
+            text=True,
+            check=True
+        )
+
+        # {
+        #     "streams": [
+        #         {
+        #             "codec_type": "video",
+        #             "codec_name": "hevc",
+        #             "width": 1920,
+        #             "height": 1080
+        #         },
+        #      ]
+        # }
+    
+        # {
+        #     "streams" : [
+        #         {
+        #             "codec_type": "audio",
+        #             "codec_name": "aac",
+        #             "channels": 6,
+        #             "channel_layout": "5.1(side)",
+        #             "sample_rate": "48000"
+        #         }
+        #     ]
+        # }
 
 
-    probe_data = json.loads(result.stdout)
-    video_info = probe_data["streams"][0]
+        return json.loads(result.stdout)
+
+    
+
+    video_info = get_stream_info(input_file, "v:0")["format"]
+    video_stream_info = get_stream_info(input_file, "v:0")["streams"][0]
+    audio_info = get_stream_info(input_file, "a:0")["streams"][0]
+
 
     # Title 메타데이터 가져오기
-    global_title = probe_data.get("format", {}).get("tags", {}).get("title", "")
-    stream_title = video_info.get("tags", {}).get("title","")
-    video_info["title"] = stream_title
+    # global_title = probe_data.get("format", {}).get("tags", {}).get("title", "")
+    video_stream_title = video_stream_info.get("tags", {}).get("title","")
+    video_info["title"] = video_stream_title
 
-    width = video_info["width"]
-    height = video_info["height"]
-    fps = video_info["avg_frame_rate"]
+    video_info["width"] = video_stream_info["width"]
+    video_info["height"] = video_stream_info["height"]
+    video_info["avg_frame_rate"] = video_stream_info["avg_frame_rate"]
 
-    print(f"Input Resolution: {width}x{height}")
-    print(f"Input FPS: {fps}")
+    video_info["audio_codec_type"] = audio_info.get("codec_type", "")
+    video_info["audio_codec_name"] = audio_info.get("codec_name", "")
+    video_info["audio_channels"] = audio_info.get("channels", "")
+    video_info["audio_channel_layout"] = audio_info.get("channel_layout", "")
+    video_info["audio_sample_rate"] = audio_info.get("sample_rate", "")
+
+    print(f"Input Resolution: {video_info["width"]}x{video_info["height"]}")
+    print(f"Input FPS: {video_info["avg_frame_rate"]}")
     print(f"Input Title: {video_info["title"]}")
-
+    print(f"Input audio info: ch-{video_info["audio_channels"]}, ch_layout-{video_info["audio_channel_layout"]}, sample_rate-{video_info["audio_sample_rate"]}")
+    print(f"audio_codec_type: {video_info["audio_codec_type"]}, audio_codec_name: {video_info["audio_codec_name"]}")
     return video_info
 
 
@@ -100,15 +140,21 @@ def make_aom_command(input_dict:dict) -> dict:
         vf_filter = f"-vf {vf_filter} "
         vf_filter_output = "" + (f"{target_width}x{target_height}_" if vf_scale else "") + (f"f{target_fps}_" if vf_fps else "")
 
+    # audio layout이 "5.1" 이 아닌 "5.1(side)"인 경우 libopus 에서 에러발생
+    audio_channels = video_info.get("audio_channels",0)
+    audio_layout = video_info.get("audio_channel_layout", 0)
+    audio_command = f"-c:a libopus -b:a {audio_rate}" if audio_layout != "5.1(side)" else "-c:a copy"
+    audio_stem = f"_opus{audio_rate}" if audio_layout != "5.1(side)" else "_a_copy"
+
     stat_file_name = f"{prefix}_aom_stats"
-    output_stem = f"{prefix}_libaom-av1_cpu{str(preset)}_b{bitrate}_yuv10b_{vf_filter_output}g300_row-mt-1_tile1x1_lag_i_f35_tune-ssim_2pass_qm1_ch-delta1_tpl1_opus{audio_rate}"
+    output_stem = f"{prefix}_libaom-av1_cpu{str(preset)}_b{bitrate}_yuv10b_{vf_filter_output}g300_row-mt-1_tile1x1_lag_i_f35_tune-ssim_2pass_qm1_ch-delta1_tpl1{audio_stem}"
     meta_title = f"title={output_stem}"
     output_name = f"{output_stem}.mkv"
 
     # cmd_line1 = f"ffmpeg -i {input} -map 0:v:0 -c:v libaom-av1 -usage good -cpu-used {str(max(preset-2,0))} -b:v {bitrate} -pix_fmt yuv420p10le {vf_filter}-g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 1 -passlogfile:v:0 {stat_file_name} -an -f null /dev/null"
     cmd_line1 = f"ffmpeg -i dummy_input -map 0:v:0 -c:v libaom-av1 -usage good -cpu-used {str(max(preset-2,0))} -b:v {bitrate} -pix_fmt yuv420p10le {vf_filter}-g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 1 -passlogfile:v:0 dummy_stat_file -an -f null /dev/null"
     # cmd_line2 = f"ffmpeg -i {input} -map 0:v:0 -map '0:a:0?' -c:v libaom-av1 -usage good -cpu-used {str(preset)} -b:v {bitrate} -pix_fmt yuv420p10le {vf_filter}-g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 2 -passlogfile:v:0 {prefix}_aom_stats -aom-params 'enable-qm=1:enable-chroma-deltaq=1:enable-tpl-model=1'  -c:a libopus -b:a 34k -metadata:s:v:0 title={output_stem} {output_name}"
-    cmd_line2 = f"ffmpeg -i dummy_input -map 0:v:0 -map '0:a:0?' -c:v libaom-av1 -usage good -cpu-used {str(preset)} -b:v {bitrate} -pix_fmt yuv420p10le {vf_filter}-g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 2 -passlogfile:v:0 dummy_stat_file -aom-params 'enable-qm=1:enable-chroma-deltaq=1:enable-tpl-model=1'  -c:a libopus -b:a {audio_rate} -metadata:s:v:0 dummy_title dummy_output"
+    cmd_line2 = f"ffmpeg -i dummy_input -map 0:v:0 -map '0:a:0?' -c:v libaom-av1 -usage good -cpu-used {str(preset)} -b:v {bitrate} -pix_fmt yuv420p10le {vf_filter}-g 300 -row-mt 1 -tiles 1x1 -lag-in-frames 35 -tune ssim -pass:v:0 2 -passlogfile:v:0 dummy_stat_file -aom-params 'enable-qm=1:enable-chroma-deltaq=1:enable-tpl-model=1'  {audio_command} -metadata:s:v:0 dummy_title dummy_output"
 
     # cmd_list1 = ["ffmpeg", "-i", f"{input}", "-map 0:v:0", "-c:v", "libaom-av1", "-usage", "good", "-cpu-used", f"{str(max(preset-2,0))}", "-b:v", f"{bitrate}", "-pix_fmt", "yuv420p10le", ], 
 
@@ -393,7 +439,7 @@ if __name__ == "__main__":
     # 640x360, 960x540, 1280x720, 1920x1080
     base_input_dict = {
         "bitrate" : "600k",
-        "preset" : 5,
+        "preset" : 8,
         "audio_rate" : "48k",
         "target_fps" : 30,
 
@@ -421,15 +467,13 @@ if __name__ == "__main__":
     # #     "use_base_input_dict",
     #     "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP21 720p BluRay x264 NhaNc3.mkv",
     #     "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP22 720p BluRay x264 NhaNc3.mkv",
-    #     "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP23 720p BluRay x264 NhaNc3.mkv",
+        # "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP23 720p BluRay x264 NhaNc3.mkv",
     # #     {"bitrate":"150k", "preset": 2, "audio_rate" : "34k"},
     # #     "/home/w-304/Downloads/make_subtitles/e_340.mp4"
     #         ]
 
     sequence_input = [
         "use_base_input_dict",
-        "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP24 720p BluRay x264 NhaNc3.mkv",
-        "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP25 720p BluRay x264 NhaNc3.mkv",
         "/home/w-304/Downloads/SeasonⅡ/Lost S02E01 720p BluRay nHD x264 NhaNc3.mkv",
         # {"bitrate":"150k", "preset": 2, "audio_rate" : "34k"},
         # "/home/w-304/Downloads/make_subtitles/e_341.mp4"
