@@ -89,8 +89,8 @@ def make_aom_command(input_dict:dict) -> dict:
         vf_scale = f"scale={target_width}:{target_height}"
 
     fps_s = video_info["avg_frame_rate"]  # 30/1, 27000/1001, etc...
-    fps_f = float(Fraction(fps_s))
-    fps_i = int(Fraction(fps_s))
+    fps_f = float(Fraction(fps_s)) if fps_s != "0/0" else 0
+    fps_i = int(Fraction(fps_s)) if fps_s != "0/0" else 0
     # if "target_fps" in input_dict and fps_i != input_dict["target_fps"]:
     if target_fps and fps_i > target_fps:
         vf_fps = f"fps={target_fps}"
@@ -417,23 +417,23 @@ if __name__ == "__main__":
         
 
     # sequence_input = [
-    #     # {"bitrate":"150k", "preset": 2, "audio_rate" : "34k"},
-    #     # "/home/w-304/Downloads/make_subtitles/e_340.mp4",
-    #     "use_base_input_dict",
-    #     "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP03 720p BluRay x264 NhaNc3.mkv",
-    #     "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP04 720p BluRay x264 NhaNc3.mkv",
-    #     "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP05 720p BluRay x264 NhaNc3.mkv",
-    #     "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP06 720p BluRay x264 NhaNc3.mkv",
+    # #     # "/home/w-304/Downloads/make_subtitles/e_340.mp4",
+    # #     "use_base_input_dict",
+    #     "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP21 720p BluRay x264 NhaNc3.mkv",
+    #     "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP22 720p BluRay x264 NhaNc3.mkv",
+    #     "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP23 720p BluRay x264 NhaNc3.mkv",
+    # #     {"bitrate":"150k", "preset": 2, "audio_rate" : "34k"},
+    # #     "/home/w-304/Downloads/make_subtitles/e_340.mp4"
     #         ]
 
     sequence_input = [
-            # {"bitrate":"150k", "preset": 2, "audio_rate" : "34k"},
-            # "use_base_input_dict",
-        "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP07 720p BluRay x264 NhaNc3.mkv",
-        "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP08 720p BluRay x264 NhaNc3.mkv",
-        "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP09 720p BluRay x264 NhaNc3.mkv",
-        "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP10 720p BluRay x264 NhaNc3.mkv",
-                ]
+        "use_base_input_dict",
+        "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP24 720p BluRay x264 NhaNc3.mkv",
+        "/home/w-304/Downloads/SeasonⅠ/Lost S01 EP25 720p BluRay x264 NhaNc3.mkv",
+        "/home/w-304/Downloads/SeasonⅡ/Lost S02E01 720p BluRay nHD x264 NhaNc3.mkv",
+        # {"bitrate":"150k", "preset": 2, "audio_rate" : "34k"},
+        # "/home/w-304/Downloads/make_subtitles/e_341.mp4"
+            ]
 
 
     # input_name = "e 337.mp4"
